@@ -27,6 +27,10 @@ const swaggerSpec = {
       name: "Attendance",
       description: "Employee attendance and GPS tracking APIs",
     },
+    {
+      name: "Projects",
+      description: "Project management APIs",
+    },
   ],
 
   // JWT Authorization configuration
@@ -550,6 +554,298 @@ const swaggerSpec = {
           },
           404: {
             description: "Employee not found or account inactive",
+          },
+          500: {
+            description: "Internal server error",
+          },
+        },
+      },
+    },
+
+    // PROJECT MANAGEMENT APIs
+    "/api/projects": {
+      get: {
+        tags: ["Projects"],
+        summary: "Get All Projects",
+        description:
+          "Admin-only API. Fetches all projects with assigned employee details.",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          200: {
+            description: "Projects fetched successfully",
+          },
+          401: {
+            description: "Authentication required or invalid token",
+          },
+          403: {
+            description: "Only Admin can access this API",
+          },
+          500: {
+            description: "Internal server error",
+          },
+        },
+      },
+
+      post: {
+        tags: ["Projects"],
+        summary: "Create a New Project",
+        description: "Admin-only API. Creates a project and assigns employees.",
+        security: [{ bearerAuth: [] }],
+
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["projectName"],
+                properties: {
+                  projectName: {
+                    type: "string",
+                    example: "Employee Management System",
+                  },
+                  description: {
+                    type: "string",
+                    example: "Develop an employee management application",
+                  },
+                  startDate: {
+                    type: "string",
+                    format: "date",
+                    example: "2026-12-22",
+                  },
+                  endDate: {
+                    type: "string",
+                    format: "date",
+                    example: "2027-02-22",
+                  },
+                  assignedEmployees: {
+                    type: "array",
+                    items: {
+                      type: "string",
+                    },
+                    example: ["676a1234567890abcdef1234"],
+                  },
+                  stages: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      required: ["name"],
+                      properties: {
+                        name: {
+                          type: "string",
+                          example: "Frontend Development",
+                        },
+                      },
+                    },
+                    example: [
+                      { name: "Planning" },
+                      { name: "UI Design" },
+                      { name: "Frontend Development" },
+                      { name: "Backend Development" },
+                      { name: "Testing" },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        },
+
+        responses: {
+          201: {
+            description: "Project created successfully",
+          },
+          400: {
+            description: "Invalid or missing project details",
+          },
+          401: {
+            description: "Authentication required or invalid token",
+          },
+          403: {
+            description: "Only Admin can create projects",
+          },
+          404: {
+            description: "One or more employees not found",
+          },
+          500: {
+            description: "Internal server error",
+          },
+        },
+      },
+    },
+
+    "/api/projects/{id}": {
+      get: {
+        tags: ["Projects"],
+        summary: "Get Project by ID",
+        description: "Admin-only API. Fetches a single project using MongoDB ID.",
+        security: [{ bearerAuth: [] }],
+
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "MongoDB Project ID",
+            schema: {
+              type: "string",
+              example: "676a1234567890abcdef1234",
+            },
+          },
+        ],
+
+        responses: {
+          200: {
+            description: "Project fetched successfully",
+          },
+          400: {
+            description: "Invalid project ID",
+          },
+          401: {
+            description: "Authentication required or invalid token",
+          },
+          403: {
+            description: "Only Admin can access this API",
+          },
+          404: {
+            description: "Project not found",
+          },
+          500: {
+            description: "Internal server error",
+          },
+        },
+      },
+
+      put: {
+        tags: ["Projects"],
+        summary: "Update Project",
+        description:
+          "Admin-only API. Updates project details and assigned employees.",
+        security: [{ bearerAuth: [] }],
+
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "MongoDB Project ID",
+            schema: {
+              type: "string",
+              example: "676a1234567890abcdef1234",
+            },
+          },
+        ],
+
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  projectName: {
+                    type: "string",
+                    example: "Updated Employee Management System",
+                  },
+                  description: {
+                    type: "string",
+                    example: "Updated project description",
+                  },
+                  startDate: {
+                    type: "string",
+                    format: "date",
+                    example: "2026-12-22",
+                  },
+                  endDate: {
+                    type: "string",
+                    format: "date",
+                    example: "2027-03-22",
+                  },
+                  assignedEmployees: {
+                    type: "array",
+                    items: {
+                      type: "string",
+                    },
+                    example: ["676a1234567890abcdef1234"],
+                  },
+                  stages: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        name: {
+                          type: "string",
+                          example: "Frontend Development",
+                        },
+                        isCompleted: {
+                          type: "boolean",
+                          example: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+
+        responses: {
+          200: {
+            description: "Project updated successfully",
+          },
+          400: {
+            description: "Invalid project ID or input",
+          },
+          401: {
+            description: "Authentication required or invalid token",
+          },
+          403: {
+            description: "Only Admin can update projects",
+          },
+          404: {
+            description: "Project or employee not found",
+          },
+          500: {
+            description: "Internal server error",
+          },
+        },
+      },
+
+      delete: {
+        tags: ["Projects"],
+        summary: "Delete Project",
+        description: "Admin-only API. Deletes a project using MongoDB ID.",
+        security: [{ bearerAuth: [] }],
+
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            description: "MongoDB Project ID",
+            schema: {
+              type: "string",
+              example: "676a1234567890abcdef1234",
+            },
+          },
+        ],
+
+        responses: {
+          200: {
+            description: "Project deleted successfully",
+          },
+          400: {
+            description: "Invalid project ID",
+          },
+          401: {
+            description: "Authentication required or invalid token",
+          },
+          403: {
+            description: "Only Admin can delete projects",
+          },
+          404: {
+            description: "Project not found",
           },
           500: {
             description: "Internal server error",

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import { verifyAuth } from "@/lib/auth";
-import Project from "@/models/Project";
+import Project from "@/models/Projects";
 import Employee from "@/models/Employee";
 
 export async function POST(request) {
@@ -203,6 +203,61 @@ export async function POST(request) {
   {
     console.error("Create project API error:", error);
 
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Internal server error",
+      },
+      { status: 500 },
+    );
+  }
+}
+
+export async function GET(request) {
+  try {
+    // Verify authentication
+    const { user, error } = verifyAuth(request);
+
+    if (error) return error;
+
+    // Only Admin can view all projects
+    if (user.role !== "Admin") {
+      return NextResponse.json(
+        {
+          success: false,
+          message: "Access denied. Admins only",
+        },
+        { status: 403 },
+      );
+    }
+
+    // Connect to MongoDB
+    await connectDB();
+
+    //FETCTH ALL PROJECTS
+    const projects = await Project.find()
+      .populate(
+        "assignedEmployees",
+        "name email employeeId designation department",
+      )
+      .sort({ createdAt: -1 })
+      .lean();
+
+    //RETURN RESPONSE
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Projects fetched successfully",
+        totalProjects: projects.length,
+        projects,
+      },
+      { status: 200 },
+    );
+  } catch {
+    error;
+  }
+  {
+    console.error("Get projects API error:", error);
     return NextResponse.json(
       {
         success: false,
