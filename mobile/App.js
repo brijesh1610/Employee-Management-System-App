@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { apiRequest } from "./services/api";
 import {
   View,
   Text,
@@ -18,7 +19,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     if (!email.trim() || !password.trim()) {
@@ -31,20 +32,32 @@ export default function App() {
       return;
     }
 
-   // Password must contain at least one number
-if (!/\d/.test(password)) {
-  alert("Password must contain at least one number");
-  return;
-}
+    // Password must contain at least one number
+    if (!/\d/.test(password)) {
+      alert("Password must contain at least one number");
+      return;
+    }
 
-// Password must contain at least 6 characters
-if (password.length < 6) {
-  alert("Password must be at least 6 characters");
-  return;
-}
-
-    alert(`Validation successful for ${role}!`);
-    console.log("Selected Role:", role);
+    // Password must contain at least 6 characters
+    if (password.length < 6) {
+      alert("Password must be at least 6 characters");
+      return;
+    }
+    try {
+      const data = await apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          role,
+        }),
+      });
+      alert(data.message || "Login successful!");
+      console.log("LOGIN RESPONSE:", data);
+    } catch (error) {
+      alert(error.message || "Login failed");
+      console.log("LOGIN ERROR:", error.message);
+    }
   };
   return (
     <SafeAreaView className="flex-1 bg-slate-100">

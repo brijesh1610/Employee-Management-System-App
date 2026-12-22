@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://YOUR_COMPUTER_IP:3000/api";
+const API_BASE_URL = "http://192.168.1.10:3000/api";
 
 export const apiRequest = async (endpoint, options = {}) => {
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
