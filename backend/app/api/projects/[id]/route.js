@@ -46,14 +46,14 @@ export async function GET(request, { params }) {
       },
       { status: 200 },
     );
-  } catch {
-    error;
-  }
-  {
+  } catch (error) {
     console.error("Get single project error:", error);
 
     return NextResponse.json(
-      { success: false, message: "Internal server error" },
+      {
+        success: false,
+        message: "Internal server error",
+      },
       { status: 500 },
     );
   }

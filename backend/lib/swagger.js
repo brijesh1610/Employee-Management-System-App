@@ -31,6 +31,10 @@ const swaggerSpec = {
       name: "Projects",
       description: "Project management APIs",
     },
+    {
+      name: "Tracking",
+      description: "Employee GPS location tracking APIs",
+    },
   ],
 
   // JWT Authorization configuration
@@ -678,7 +682,8 @@ const swaggerSpec = {
       get: {
         tags: ["Projects"],
         summary: "Get Project by ID",
-        description: "Admin-only API. Fetches a single project using MongoDB ID.",
+        description:
+          "Admin-only API. Fetches a single project using MongoDB ID.",
         security: [{ bearerAuth: [] }],
 
         parameters: [

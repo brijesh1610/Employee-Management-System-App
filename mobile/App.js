@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { apiRequest } from "./services/api";
+import * as SecureStore from "expo-secure-store";
 import {
   View,
   Text,
@@ -14,11 +15,23 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import "./global.css";
 import { Eye, EyeOff } from "lucide-react-native";
 export default function App() {
+  const checkSavedLogin = async () => {
+    try {
+      const token = await SecureStore.getItemAsync("authToken");
+      const userData = await SecureStore.getItemAsync("userData");
+
+      console.log("TOKEN EXISTS:", !!token);
+      console.log("SAVED USER:", userData ? JSON.parse(userData) : null);
+    } catch (error) {
+      console.log("STORAGE ERROR:", error.message);
+    }
+  };
+
   const [role, setRole] = useState("Employee");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
+  const [loading, setLoading] = useState(false);
   const handleLogin = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -32,17 +45,11 @@ export default function App() {
       return;
     }
 
-    // Password must contain at least one number
-    if (!/\d/.test(password)) {
-      alert("Password must contain at least one number");
+    if (!password.trim()) {
+      alert("Please enter your password");
       return;
     }
-
-    // Password must contain at least 6 characters
-    if (password.length < 6) {
-      alert("Password must be at least 6 characters");
-      return;
-    }
+    setLoading(true);
     try {
       const data = await apiRequest("/auth/login", {
         method: "POST",
@@ -52,11 +59,26 @@ export default function App() {
           role,
         }),
       });
+
+      if (!data.token || !data.user) {
+        throw new Error("Invalid login response from server");
+      }
+
+      // SAVE JWT TOKEN SECURELY
+      await SecureStore.setItemAsync("authToken", data.token);
+
+      // SAVE USER DETAILS
+      await SecureStore.setItemAsync("userData", JSON.stringify(data.user));
+
+      await checkSavedLogin();
+
       alert(data.message || "Login successful!");
-      console.log("LOGIN RESPONSE:", data);
+      console.log("LOGIN SUCCESS:", data.user);
     } catch (error) {
       alert(error.message || "Login failed");
       console.log("LOGIN ERROR:", error.message);
+    } finally {
+      setLoading(false);
     }
   };
   return (
@@ -175,9 +197,14 @@ export default function App() {
               {/* Login Button */}
               <Pressable
                 onPress={handleLogin}
-                className="bg-blue-600 rounded-xl py-4 items-center active:bg-blue-700"
+                disabled={loading}
+                className={`rounded-xl py-4 items-center ${
+                  loading ? "bg-blue-400" : "bg-blue-600 active:bg-blue-700"
+                }`}
               >
-                <Text className="text-white font-bold text-lg">Login</Text>
+                <Text className="text-white font-bold text-lg">
+                  {loading ? "Logging in..." : "Login"}
+                </Text>
               </Pressable>
             </View>
 

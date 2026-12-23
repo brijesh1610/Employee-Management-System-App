@@ -32,4 +32,4 @@ const locationSchema = new mongoose.Schema(
 const Location = mongoose.models.Location ||
 mongoose.model("Location",locationSchema)
 
-export default Location
+export default Location;

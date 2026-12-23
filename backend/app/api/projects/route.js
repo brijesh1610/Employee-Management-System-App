@@ -197,10 +197,7 @@ export async function POST(request) {
       },
       { status: 201 },
     );
-  } catch {
-    error;
-  }
-  {
+  } catch (error) {
     console.error("Create project API error:", error);
 
     return NextResponse.json(
@@ -253,11 +250,9 @@ export async function GET(request) {
       },
       { status: 200 },
     );
-  } catch {
-    error;
-  }
-  {
+  } catch (error) {
     console.error("Get projects API error:", error);
+
     return NextResponse.json(
       {
         success: false,

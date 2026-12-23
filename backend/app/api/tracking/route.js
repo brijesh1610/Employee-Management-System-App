@@ -88,11 +88,8 @@ export async function POST(request) {
       },
       { status: 200 },
     );
-  } catch {
-    error;
-  }
-  {
-    console.log("Employee location update error:", error);
+  } catch (error) {
+    console.error("Employee location update error:", error);
 
     return NextResponse.json(
       {
@@ -141,10 +138,7 @@ export async function GET(request) {
       },
       { status: 200 },
     );
-  } catch {
-    error;
-  }
-  {
+  } catch (error) {
     console.error("Admin tracking API error:", error);
 
     return NextResponse.json(

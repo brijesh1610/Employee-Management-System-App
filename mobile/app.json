@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "mobile",
+    "description": "Employee Management System mobile app",
     "slug": "mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -17,9 +18,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
-   "web": {
-  "bundler": "metro",
-  "favicon": "./assets/favicon.png"
-}
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }
