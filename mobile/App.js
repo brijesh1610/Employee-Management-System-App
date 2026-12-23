@@ -1,6 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { apiRequest } from "./services/api";
 import * as SecureStore from "expo-secure-store";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+
+import AdminDashboard from "./screens/AdminDashboard";
+import EmployeeDashboard from "./screens/EmployeeDashboard";
+
+const Stack = createNativeStackNavigator();
 import {
   View,
   Text,
@@ -9,12 +16,13 @@ import {
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import "./global.css";
 import { Eye, EyeOff } from "lucide-react-native";
-export default function App() {
+function LoginScreen({ navigation }) {
   const checkSavedLogin = async () => {
     try {
       const token = await SecureStore.getItemAsync("authToken");
@@ -72,8 +80,11 @@ export default function App() {
 
       await checkSavedLogin();
 
-      alert(data.message || "Login successful!");
       console.log("LOGIN SUCCESS:", data.user);
+
+      navigation.replace(
+        role === "Admin" ? "AdminDashboard" : "EmployeeDashboard",
+      );
     } catch (error) {
       alert(error.message || "Login failed");
       console.log("LOGIN ERROR:", error.message);
@@ -94,8 +105,8 @@ export default function App() {
           <View className="flex-1 justify-center px-6 py-10">
             {/* App Header */}
             <View className="items-center mb-10">
-              <View className="bg-blue-600 rounded-2xl p-5 mb-4">
-                <Text className="text-white text-3xl font-bold">EMS</Text>
+              <View className="bg-blue-600 rounded-lg px-3 py-2 mb-4 self-center">
+                <Text className="text-white text-sm font-bold">EMS</Text>
               </View>
 
               <Text className="text-2xl font-bold text-slate-800">
@@ -216,5 +227,66 @@ export default function App() {
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+
+function AuthCheckScreen({ navigation }) {
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const token = await SecureStore.getItemAsync("authToken");
+        const userData = await SecureStore.getItemAsync("userData");
+
+        if (!token || !userData) {
+          navigation.replace("Login");
+          return;
+        }
+        const user = JSON.parse(userData);
+
+        if (!user.role || !["Admin", "Employee"].includes(user.role)) {
+          throw new Error("Invalid saved user data");
+        }
+
+        // VERIFY SAVED TOKEN WITH BACKEND
+        if (user.role === "Admin") {
+          await apiRequest("/employees", { method: "GET" }, true);
+        } else {
+          await apiRequest("/employees/profile", { method: "GET" }, true);
+        }
+        navigation.replace(
+          user.role === "Admin" ? "AdminDashboard" : "EmployeeDashboard",
+        );
+      } catch (error) {
+        await SecureStore.deleteItemAsync("authToken");
+        await SecureStore.deleteItemAsync("userData");
+
+        navigation.replace("Login");
+      }
+    };
+    checkAuth();
+  }, [navigation]);
+
+  return (
+    <View className="flex-1 bg-slate-100 justify-center items-center">
+      <ActivityIndicator size="large" color="#2563EB" />
+
+      <Text className="text-slate-600 mt-4">Checking your session...</Text>
+    </View>
+  );
+}
+
+export default function App() {
+  return (
+    <NavigationContainer>
+      <Stack.Navigator
+        initialRouteName="AuthCheck"
+        screenOptions={{ headerShown: false }}
+      >
+        <Stack.Screen name="AuthCheck" component={AuthCheckScreen} />
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="AdminDashboard" component={AdminDashboard} />
+        <Stack.Screen name="EmployeeDashboard" component={EmployeeDashboard} />
+      </Stack.Navigator>
+    </NavigationContainer>
   );
 }
