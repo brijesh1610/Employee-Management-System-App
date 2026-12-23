@@ -50,6 +50,15 @@ export default function EmployeeDashboard({ navigation }) {
 
           <View className="mt-auto pt-8">
             <Pressable
+              onPress={() => navigation.navigate("Attendance")}
+              className="bg-blue-600 rounded-xl px-8 py-4 items-center mb-4"
+            >
+              <Text className="text-white font-bold text-base">
+                My Attendance
+              </Text>
+            </Pressable>
+
+            <Pressable
               onPress={handleLogout}
               className="bg-red-600 rounded-xl px-8 py-4 items-center"
             >
