@@ -1,4 +1,4 @@
-import React, { useState, useEffect , useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { View, Text, Pressable, ScrollView, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -37,11 +37,33 @@ export default function AttendanceScreen({ navigation }) {
     } catch (error) {
       Alert.alert("Attendance Error", error.message);
     }
-  },[]);
+  }, []);
   useEffect(() => {
     loadTodayAttendance();
   }, [loadTodayAttendance]);
 
+  const updateTrackingLocation = async (latitude, longitude) => {
+    try {
+      await apiRequest(
+        "/tracking",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            latitude,
+            longitude,
+          }),
+        },
+        true,
+      );
+      console.log("GPS Tracking location updated successfully");
+    } catch (error) {
+      console.log("GPS Tracking update failed:", error.message);
+      Alert.alert(
+        "Tracking Update Warning",
+        "Attendance was saved successfully, but GPS tracking location could not be updated.",
+      );
+    }
+  };
   const handleCheckIn = async () => {
     try {
       setLoading(true);
@@ -74,6 +96,7 @@ export default function AttendanceScreen({ navigation }) {
 
       setCheckInTime(new Date(response.attendance.checkIn));
       setAttendanceStatus("Present");
+      await updateTrackingLocation(latitude, longitude);
     } catch (error) {
       Alert.alert("Check-In Failed", error.message);
     } finally {
@@ -114,6 +137,7 @@ export default function AttendanceScreen({ navigation }) {
       );
 
       setCheckOutTime(new Date(response.attendance.checkOut));
+      await updateTrackingLocation(latitude, longitude);
 
       Alert.alert("Success", response.message);
     } catch (error) {
@@ -159,25 +183,27 @@ export default function AttendanceScreen({ navigation }) {
 
             <View className="flex-row justify-between mt-6">
               <View>
-                <Text className="text-slate-500 text-sm">Check In
-                {checkInTime
-                  ? checkInTime.toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
-                  : "--:--"}{" "}
-                  </Text>
+                <Text className="text-slate-500 text-sm">
+                  Check In
+                  {checkInTime
+                    ? checkInTime.toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : "--:--"}{" "}
+                </Text>
               </View>
 
               <View>
-                <Text className="text-slate-500 text-sm">Check Out
-                {checkOutTime
-                  ? checkOutTime.toLocaleTimeString([], {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })
-                  : "--:--"}
-                  </Text>
+                <Text className="text-slate-500 text-sm">
+                  Check Out
+                  {checkOutTime
+                    ? checkOutTime.toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : "--:--"}
+                </Text>
               </View>
             </View>
           </View>

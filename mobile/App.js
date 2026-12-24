@@ -7,6 +7,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import AdminDashboard from "./screens/AdminDashboard";
 import EmployeeDashboard from "./screens/EmployeeDashboard";
 import AttendanceScreen from "./screens/AttendanceScreen";
+import GPSTrackingScreen from "./screens/GPSTrackingScreen";
 const Stack = createNativeStackNavigator();
 import {
   View,
@@ -287,6 +288,7 @@ export default function App() {
         <Stack.Screen name="AdminDashboard" component={AdminDashboard} />
         <Stack.Screen name="EmployeeDashboard" component={EmployeeDashboard} />
         <Stack.Screen name="Attendance" component={AttendanceScreen} />
+        <Stack.Screen name="GPSTracking" component={GPSTrackingScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
