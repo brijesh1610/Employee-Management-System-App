@@ -124,9 +124,13 @@ export async function GET(request) {
     //FETCH ALL EMPLOYEE LOCATIONS
 
     const locations = await Location.find()
-      .populate("employee", "name email employeeId designation department")
-      .sort({ lastUpdated: -1 })
-      .lean();
+  .populate("employee", "name email employeeId designation department")
+  .sort({ lastUpdated: -1 })
+  .lean();
+
+const validLocations = locations.filter(
+  (location) => location.employee !== null
+);
 
     //RETURN RESPONSE
     return NextResponse.json(

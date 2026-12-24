@@ -1,16 +1,30 @@
+
 import React from "react";
 import * as SecureStore from "expo-secure-store";
 
-import { View, Text, Pressable, ScrollView, Alert } from "react-native";
+import {
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  Alert,
+} from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { stopGPSTracking } from "../services/gpsTracking";
 
 export default function EmployeeDashboard({ navigation }) {
   const handleLogout = async () => {
     try {
+      // STOP GPS TRACKING
+      stopGPSTracking();
+
+      // CLEAR SAVED LOGIN DATA
       await SecureStore.deleteItemAsync("authToken");
       await SecureStore.deleteItemAsync("userData");
 
+      // NAVIGATE TO LOGIN
       navigation.replace("Login");
     } catch (error) {
       Alert.alert("Error", "Unable to logout");
@@ -26,7 +40,9 @@ export default function EmployeeDashboard({ navigation }) {
         <View className="flex-1 px-6 py-8">
           <View className="items-center mb-8">
             <View className="bg-blue-600 rounded-lg px-3 py-2 mb-5">
-              <Text className="text-white text-sm font-bold">EMS</Text>
+              <Text className="text-white text-sm font-bold">
+                EMS
+              </Text>
             </View>
 
             <Text className="text-2xl font-bold text-slate-800">
@@ -62,7 +78,9 @@ export default function EmployeeDashboard({ navigation }) {
               onPress={handleLogout}
               className="bg-red-600 rounded-xl px-8 py-4 items-center"
             >
-              <Text className="text-white font-bold text-base">Logout</Text>
+              <Text className="text-white font-bold text-base">
+                Logout
+              </Text>
             </Pressable>
           </View>
         </View>

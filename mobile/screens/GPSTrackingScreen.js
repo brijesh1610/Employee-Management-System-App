@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 
 import {
@@ -16,28 +17,88 @@ import { MapPin, ArrowLeft } from "lucide-react-native";
 
 export default function GPSTrackingScreen({ navigation }) {
   const [locations, setLocations] = useState([]);
-  const [selectedemployee, setSelectedEmployee] = useState(null);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [loading, setLoading] = useState(true);
-  //FETCH EMPLOYEE LOCATIONS
+  const [attendanceRecords, setAttendanceRecords] = useState([]);
+
+  // TODAY'S DATE (INDIA)
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }).format(new Date());
+
+  // FETCH EMPLOYEE LOCATIONS AND ATTENDANCE
   const loadLocations = useCallback(async () => {
     try {
-      setLoading(true);
+      const [locationData, attendanceData] = await Promise.all([
+        apiRequest("/tracking", { method: "GET" }, true),
+        apiRequest("/attendance", { method: "GET" }, true),
+      ]);
 
-      const data = await apiRequest("/tracking", { method: "GET" }, true);
-      setLocations(data.locations || []);
+      setLocations(locationData.locations || []);
+      setAttendanceRecords(attendanceData.attendance || []);
     } catch (error) {
       Alert.alert(
         "Error",
-        error.message || "Unable to fetch employee locations",
+        error.message || "Unable to fetch employee data"
       );
     } finally {
       setLoading(false);
     }
   }, []);
+
+  // ONLY SHOW CURRENTLY CHECKED-IN EMPLOYEES
+  const activeLocations = useMemo(() => {
+    return locations.filter((location) => {
+      const employeeId = location.employee?._id;
+
+      if (!employeeId) return false;
+
+      const todayAttendance = attendanceRecords.find(
+        (record) =>
+          String(record.employee?._id) === String(employeeId) &&
+          record.attendanceDate === today
+      );
+
+      return Boolean(
+        todayAttendance?.checkIn && !todayAttendance?.checkOut
+      );
+    });
+  }, [locations, attendanceRecords, today]);
+
+  // AUTOMATIC REFRESH EVERY 30 SECONDS
   useEffect(() => {
-    const timeout = setTimeout(loadLocations, 0);
-    return () => clearTimeout(timeout);
+    loadLocations();
+
+    const interval = setInterval(() => {
+      loadLocations();
+    }, 30000);
+
+    return () => clearInterval(interval);
   }, [loadLocations]);
+
+  // GET TODAY'S ATTENDANCE
+  const getTodayAttendance = (employeeId) => {
+    return attendanceRecords.find(
+      (record) =>
+        String(record.employee?._id) === String(employeeId) &&
+        record.attendanceDate === today
+    );
+  };
+
+  // REMOVE SELECTED EMPLOYEE IF CHECKED OUT
+  useEffect(() => {
+    if (!selectedEmployee) return;
+
+    const stillActive = activeLocations.some(
+      (item) =>
+        String(item.employee?._id) ===
+        String(selectedEmployee.employee?._id)
+    );
+
+    if (!stillActive) {
+      setSelectedEmployee(null);
+    }
+  }, [activeLocations, selectedEmployee]);
 
   // HANDLE MAP MARKER SELECTION
   const handleMapMessage = (event) => {
@@ -45,15 +106,18 @@ export default function GPSTrackingScreen({ navigation }) {
       const message = JSON.parse(event.nativeEvent.data);
 
       if (message.type === "select") {
-        setSelectedEmployee(locations[message.index] || null);
+        setSelectedEmployee(
+          activeLocations[message.index] || null
+        );
       }
     } catch (error) {
       console.log("Map message error:", error.message);
     }
   };
+
   // CREATE LEAFLET MAP
   const mapHtml = useMemo(() => {
-    const mapLocations = locations.map((item) => ({
+    const mapLocations = activeLocations.map((item) => ({
       latitude: item.latitude,
       longitude: item.longitude,
       employee: item.employee
@@ -64,7 +128,10 @@ export default function GPSTrackingScreen({ navigation }) {
         : null,
     }));
 
-    const safeLocations = JSON.stringify(mapLocations).replace(/</g, "\\u003c");
+    const safeLocations = JSON.stringify(mapLocations).replace(
+      /</g,
+      "\\u003c"
+    );
 
     return `
       <!DOCTYPE html>
@@ -159,27 +226,31 @@ export default function GPSTrackingScreen({ navigation }) {
       </body>
       </html>
     `;
-  }, [locations]);
+  }, [activeLocations]);
 
   return (
     <SafeAreaView className="flex-1 bg-slate-100">
       <ScrollView className="flex-1">
         <View className="px-5 py-6">
+
           {/* HEADER */}
           <Pressable
             onPress={() => navigation.goBack()}
             className="flex-row items-center mb-5"
           >
             <ArrowLeft size={22} color="#334155" />
+
             <Text className="text-slate-700 ml-2 font-semibold">
-              Back to Dashbaord
+              Back to Dashboard
             </Text>
           </Pressable>
+
           <Text className="text-2xl font-bold text-slate-800">
             GPS Tracking
           </Text>
+
           <Text className="text-slate-500 mt-2 mb-6">
-            View employee locations on the map
+            View currently checked-in employee locations
           </Text>
 
           {/* LOCATION COUNT */}
@@ -187,40 +258,160 @@ export default function GPSTrackingScreen({ navigation }) {
             <View className="flex-row items-center justify-between">
               <View>
                 <Text className="text-slate-500 font-medium">
-                  Total Located Employees
+                  Currently Checked-In Employees
                 </Text>
+
                 <Text className="text-3xl font-bold text-slate-800 mt-2">
-                  {locations.length}
+                  {activeLocations.length}
                 </Text>
               </View>
+
               <MapPin size={32} color="#2563EB" />
             </View>
           </View>
-            {/* MAP */}
-            <View className="bg-white rounded-2xl overflow-hidden border border-slate-200 mb-5">
-                <View className="p-4">
-                    <Text className="text-lg font-bold text-slate-800">
-                        Employee Locations
-                    </Text>
-                </View>
-                {loading?(
-                     <View className="h-80 justify-center items-center">
+
+          {/* MAP */}
+          <View className="bg-white rounded-2xl overflow-hidden border border-slate-200 mb-5">
+            <View className="p-4">
+              <Text className="text-lg font-bold text-slate-800">
+                Employee Locations
+              </Text>
+            </View>
+
+            {loading ? (
+              <View className="h-80 justify-center items-center">
                 <ActivityIndicator size="large" color="#2563EB" />
+
                 <Text className="text-slate-500 mt-3">
                   Loading locations...
                 </Text>
               </View>
-                    ):(
-<WebView
-originWhitelist={["*"]}
+            ) : (
+              <WebView
+                key={activeLocations
+                  .map((item) => String(item.employee?._id))
+                  .join("-")}
+                originWhitelist={["*"]}
                 source={{ html: mapHtml }}
                 javaScriptEnabled={true}
                 domStorageEnabled={true}
                 onMessage={handleMapMessage}
                 style={{ height: 350 }}
-/>
-                    )}
+              />
+            )}
+          </View>
+
+          {/* SELECTED EMPLOYEE DETAILS */}
+          {selectedEmployee && (
+            <View className="bg-white rounded-2xl p-5 mb-5 border border-slate-200">
+
+              <Text className="text-lg font-bold text-slate-800 mb-4">
+                Employee Details
+              </Text>
+
+              <Text className="text-slate-500">Name</Text>
+              <Text className="text-slate-800 font-semibold mb-3">
+                {selectedEmployee.employee?.name || "N/A"}
+              </Text>
+
+              <Text className="text-slate-500">Employee ID</Text>
+              <Text className="text-slate-800 font-semibold mb-3">
+                {selectedEmployee.employee?.employeeId || "N/A"}
+              </Text>
+
+              <Text className="text-slate-500">Department</Text>
+              <Text className="text-slate-800 font-semibold mb-4">
+                {selectedEmployee.employee?.department || "N/A"}
+              </Text>
+
+              {/* TODAY'S ATTENDANCE */}
+              <View className="border-t border-slate-200 pt-4">
+                <Text className="text-lg font-bold text-slate-800 mb-3">
+                  Today's Attendance
+                </Text>
+
+                {(() => {
+                  const attendance = getTodayAttendance(
+                    selectedEmployee.employee?._id
+                  );
+
+                  if (!attendance) {
+                    return (
+                      <Text className="text-slate-500">
+                        No attendance record for today
+                      </Text>
+                    );
+                  }
+
+                  return (
+                    <>
+                      <Text className="text-slate-500">Status</Text>
+                      <Text className="text-slate-800 font-semibold mb-3">
+                        {attendance.checkOut
+                          ? "Checked Out"
+                          : attendance.checkIn
+                            ? "Checked In"
+                            : attendance.status}
+                      </Text>
+
+                      <Text className="text-slate-500">Check-in</Text>
+                      <Text className="text-slate-800 font-semibold mb-3">
+                        {attendance.checkIn
+                          ? new Date(attendance.checkIn).toLocaleTimeString(
+                              "en-IN",
+                              {
+                                timeZone: "Asia/Kolkata",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }
+                            )
+                          : "Not checked in"}
+                      </Text>
+
+                      <Text className="text-slate-500">Check-out</Text>
+                      <Text className="text-slate-800 font-semibold">
+                        {attendance.checkOut
+                          ? new Date(attendance.checkOut).toLocaleTimeString(
+                              "en-IN",
+                              {
+                                timeZone: "Asia/Kolkata",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }
+                            )
+                          : "Not checked out"}
+                      </Text>
+                    </>
+                  );
+                })()}
+              </View>
+
+              {/* LAST GPS UPDATE */}
+              <View className="border-t border-slate-200 mt-4 pt-4">
+                <Text className="text-slate-500">
+                  Last GPS Location Update
+                </Text>
+
+                <Text className="text-slate-800 font-semibold mt-1">
+                  {selectedEmployee.lastUpdated
+                    ? new Date(selectedEmployee.lastUpdated).toLocaleString(
+                        "en-IN",
+                        {
+                          timeZone: "Asia/Kolkata",
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }
+                      )
+                    : "Not available"}
+                </Text>
+              </View>
+
             </View>
+          )}
+
         </View>
       </ScrollView>
     </SafeAreaView>

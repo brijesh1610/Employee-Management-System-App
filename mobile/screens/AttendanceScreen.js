@@ -1,19 +1,32 @@
-import React, { useState, useEffect, useCallback } from "react";
+
+import React, { useState, useCallback } from "react";
 import { View, Text, Pressable, ScrollView, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect } from "@react-navigation/native";
 
 import * as Location from "expo-location";
+
 import { apiRequest } from "../services/api";
+import {
+  startGPSTracking,
+  stopGPSTracking,
+} from "../services/gpsTracking";
+
 export default function AttendanceScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [checkInTime, setCheckInTime] = useState(null);
   const [checkOutTime, setCheckOutTime] = useState(null);
+  const [attendanceStatus, setAttendanceStatus] =
+    useState("Not Checked In");
 
-  const [attendanceStatus, setAttendanceStatus] = useState("Not Checked In");
-
+  // LOAD TODAY'S ATTENDANCE
   const loadTodayAttendance = useCallback(async () => {
     try {
-      const response = await apiRequest("/attendance/history", {}, true);
+      const response = await apiRequest(
+        "/attendance/history",
+        { method: "GET" },
+        true
+      );
 
       const today = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata",
@@ -22,66 +35,76 @@ export default function AttendanceScreen({ navigation }) {
         day: "2-digit",
       }).format(new Date());
 
-      const todayRecord = response.attendance.find(
-        (record) => record.attendanceDate === today,
+      const attendanceRecords = response.attendance || [];
+
+      const todayRecord = attendanceRecords.find(
+        (record) => record.attendanceDate === today
       );
+
       if (todayRecord) {
         setCheckInTime(
-          todayRecord.checkIn ? new Date(todayRecord.checkIn) : null,
+          todayRecord.checkIn
+            ? new Date(todayRecord.checkIn)
+            : null
         );
+
         setCheckOutTime(
-          todayRecord.checkOut ? new Date(todayRecord.checkOut) : null,
+          todayRecord.checkOut
+            ? new Date(todayRecord.checkOut)
+            : null
         );
-        setAttendanceStatus(todayRecord.checkIn ? "Present" : "Not Checked In");
+
+        setAttendanceStatus(
+          todayRecord.checkIn ? "Present" : "Not Checked In"
+        );
+
+        // RESUME OR STOP GPS TRACKING
+        if (todayRecord.checkIn && !todayRecord.checkOut) {
+          startGPSTracking();
+        } else {
+          stopGPSTracking();
+        }
+      } else {
+        setCheckInTime(null);
+        setCheckOutTime(null);
+        setAttendanceStatus("Not Checked In");
+
+        stopGPSTracking();
       }
     } catch (error) {
       Alert.alert("Attendance Error", error.message);
     }
   }, []);
-  useEffect(() => {
-    loadTodayAttendance();
-  }, [loadTodayAttendance]);
 
-  const updateTrackingLocation = async (latitude, longitude) => {
-    try {
-      await apiRequest(
-        "/tracking",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            latitude,
-            longitude,
-          }),
-        },
-        true,
-      );
-      console.log("GPS Tracking location updated successfully");
-    } catch (error) {
-      console.log("GPS Tracking update failed:", error.message);
-      Alert.alert(
-        "Tracking Update Warning",
-        "Attendance was saved successfully, but GPS tracking location could not be updated.",
-      );
-    }
-  };
+  // RELOAD ATTENDANCE WHEN SCREEN GETS FOCUS
+  useFocusEffect(
+    useCallback(() => {
+      loadTodayAttendance();
+    }, [loadTodayAttendance])
+  );
+
+  // HANDLE CHECK-IN
   const handleCheckIn = async () => {
     try {
       setLoading(true);
 
       // REQUEST GPS PERMISSION
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      const { status } =
+        await Location.requestForegroundPermissionsAsync();
 
       if (status !== "granted") {
         Alert.alert(
           "Permission Required",
-          "Location permission is required for attendance.",
+          "Location permission is required for attendance."
         );
         return;
       }
+
       // GET CURRENT GPS LOCATION
       const location = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.High,
       });
+
       const { latitude, longitude } = location.coords;
 
       // SEND LOCATION TO BACKEND
@@ -89,14 +112,22 @@ export default function AttendanceScreen({ navigation }) {
         "/attendance/check-in",
         {
           method: "POST",
-          body: JSON.stringify({ latitude, longitude }),
+          body: JSON.stringify({
+            latitude,
+            longitude,
+          }),
         },
-        true,
+        true
       );
 
       setCheckInTime(new Date(response.attendance.checkIn));
+      setCheckOutTime(null);
       setAttendanceStatus("Present");
-      await updateTrackingLocation(latitude, longitude);
+
+      // START AUTOMATIC GPS TRACKING
+      startGPSTracking();
+
+      Alert.alert("Success", response.message);
     } catch (error) {
       Alert.alert("Check-In Failed", error.message);
     } finally {
@@ -104,17 +135,19 @@ export default function AttendanceScreen({ navigation }) {
     }
   };
 
+  // HANDLE CHECK-OUT
   const handleCheckOut = async () => {
     try {
       setLoading(true);
 
       // REQUEST GPS PERMISSION
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      const { status } =
+        await Location.requestForegroundPermissionsAsync();
 
       if (status !== "granted") {
         Alert.alert(
           "Permission Required",
-          "Location permission is required for attendance.",
+          "Location permission is required for attendance."
         );
         return;
       }
@@ -131,13 +164,18 @@ export default function AttendanceScreen({ navigation }) {
         "/attendance/check-out",
         {
           method: "POST",
-          body: JSON.stringify({ latitude, longitude }),
+          body: JSON.stringify({
+            latitude,
+            longitude,
+          }),
         },
-        true,
+        true
       );
 
       setCheckOutTime(new Date(response.attendance.checkOut));
-      await updateTrackingLocation(latitude, longitude);
+
+      // STOP AUTOMATIC GPS TRACKING
+      stopGPSTracking();
 
       Alert.alert("Success", response.message);
     } catch (error) {
@@ -154,10 +192,13 @@ export default function AttendanceScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
       >
         <View className="flex-1 px-6 py-8">
+
           {/* EMS LOGO */}
           <View className="items-center mb-8">
             <View className="bg-blue-600 rounded-lg px-3 py-2 mb-5">
-              <Text className="text-white text-sm font-bold">EMS</Text>
+              <Text className="text-white text-sm font-bold">
+                EMS
+              </Text>
             </View>
 
             <Text className="text-2xl font-bold text-slate-800">
@@ -175,7 +216,9 @@ export default function AttendanceScreen({ navigation }) {
               Today's Attendance
             </Text>
 
-            <Text className="text-slate-500 mt-4">Attendance Status</Text>
+            <Text className="text-slate-500 mt-4">
+              Attendance Status
+            </Text>
 
             <Text className="text-orange-500 font-bold text-lg mt-1">
               {attendanceStatus}
@@ -184,19 +227,19 @@ export default function AttendanceScreen({ navigation }) {
             <View className="flex-row justify-between mt-6">
               <View>
                 <Text className="text-slate-500 text-sm">
-                  Check In
+                  Check In:{" "}
                   {checkInTime
                     ? checkInTime.toLocaleTimeString([], {
                         hour: "2-digit",
                         minute: "2-digit",
                       })
-                    : "--:--"}{" "}
+                    : "--:--"}
                 </Text>
               </View>
 
               <View>
                 <Text className="text-slate-500 text-sm">
-                  Check Out
+                  Check Out:{" "}
                   {checkOutTime
                     ? checkOutTime.toLocaleTimeString([], {
                         hour: "2-digit",
@@ -252,8 +295,11 @@ export default function AttendanceScreen({ navigation }) {
             onPress={() => navigation.goBack()}
             className="mt-6 py-4 items-center"
           >
-            <Text className="text-blue-600 font-bold">Back to Dashboard</Text>
+            <Text className="text-blue-600 font-bold">
+              Back to Dashboard
+            </Text>
           </Pressable>
+
         </View>
       </ScrollView>
     </SafeAreaView>

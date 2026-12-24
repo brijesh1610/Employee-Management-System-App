@@ -1,14 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { apiRequest } from "./services/api";
-import * as SecureStore from "expo-secure-store";
-import { NavigationContainer } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-
-import AdminDashboard from "./screens/AdminDashboard";
-import EmployeeDashboard from "./screens/EmployeeDashboard";
-import AttendanceScreen from "./screens/AttendanceScreen";
-import GPSTrackingScreen from "./screens/GPSTrackingScreen";
-const Stack = createNativeStackNavigator();
 import {
   View,
   Text,
@@ -20,10 +10,62 @@ import {
   ActivityIndicator,
 } from "react-native";
 
+import * as SecureStore from "expo-secure-store";
 import { SafeAreaView } from "react-native-safe-area-context";
-import "./global.css";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Eye, EyeOff } from "lucide-react-native";
+
+import "./global.css";
+
+import { apiRequest } from "./services/api";
+import { startGPSTracking, stopGPSTracking } from "./services/gpsTracking";
+
+import AdminDashboard from "./screens/AdminDashboard";
+import EmployeeDashboard from "./screens/EmployeeDashboard";
+import AttendanceScreen from "./screens/AttendanceScreen";
+import GPSTrackingScreen from "./screens/GPSTrackingScreen";
+import AdminAttendanceScreen from "./screens/AdminAttendanceScreen";
+const Stack = createNativeStackNavigator();
+
+// CHECK TODAY'S ATTENDANCE AND GPS STATUS
+const checkEmployeeAttendance = async () => {
+  try {
+    const attendanceData = await apiRequest(
+      "/attendance/history",
+      { method: "GET" },
+      true,
+    );
+
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+    }).format(new Date());
+
+    const todayRecord = (attendanceData.attendance || []).find(
+      (record) => record.attendanceDate === today,
+    );
+
+    if (todayRecord?.checkIn && !todayRecord?.checkOut) {
+      startGPSTracking();
+      console.log("Employee is checked in. GPS tracking resumed.");
+    } else {
+      stopGPSTracking();
+      console.log("Employee is not checked in. GPS tracking stopped.");
+    }
+  } catch (error) {
+    stopGPSTracking();
+    console.log("Attendance check error:", error.message);
+  }
+};
+
+// LOGIN SCREEN
 function LoginScreen({ navigation }) {
+  const [role, setRole] = useState("Employee");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+
   const checkSavedLogin = async () => {
     try {
       const token = await SecureStore.getItemAsync("authToken");
@@ -36,11 +78,6 @@ function LoginScreen({ navigation }) {
     }
   };
 
-  const [role, setRole] = useState("Employee");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
   const handleLogin = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -58,7 +95,9 @@ function LoginScreen({ navigation }) {
       alert("Please enter your password");
       return;
     }
+
     setLoading(true);
+
     try {
       const data = await apiRequest("/auth/login", {
         method: "POST",
@@ -81,10 +120,17 @@ function LoginScreen({ navigation }) {
 
       await checkSavedLogin();
 
+      // CHECK ATTENDANCE AFTER EMPLOYEE LOGIN
+      if (data.user.role === "Employee") {
+        await checkEmployeeAttendance();
+      } else {
+        stopGPSTracking();
+      }
+
       console.log("LOGIN SUCCESS:", data.user);
 
       navigation.replace(
-        role === "Admin" ? "AdminDashboard" : "EmployeeDashboard",
+        data.user.role === "Admin" ? "AdminDashboard" : "EmployeeDashboard",
       );
     } catch (error) {
       alert(error.message || "Login failed");
@@ -93,6 +139,7 @@ function LoginScreen({ navigation }) {
       setLoading(false);
     }
   };
+
   return (
     <SafeAreaView className="flex-1 bg-slate-100">
       <KeyboardAvoidingView
@@ -128,6 +175,7 @@ function LoginScreen({ navigation }) {
               <Text className="text-slate-500 mb-6">
                 Please login to your account
               </Text>
+
               {/* ROLE SELECTION */}
               <View className="flex-row bg-slate-100 rounded-xl p-1 mb-6">
                 <Pressable
@@ -144,6 +192,7 @@ function LoginScreen({ navigation }) {
                     Admin
                   </Text>
                 </Pressable>
+
                 <Pressable
                   onPress={() => setRole("Employee")}
                   className={`flex-1 py-3 rounded-lg items-center ${
@@ -176,7 +225,6 @@ function LoginScreen({ navigation }) {
               />
 
               {/* Password */}
-
               <Text className="text-slate-700 font-semibold mb-2">
                 Password
               </Text>
@@ -199,6 +247,7 @@ function LoginScreen({ navigation }) {
                   )}
                 </Pressable>
               </View>
+
               {/* Forgot Password */}
               <Pressable className="items-end mt-4 mb-6">
                 <Text className="text-blue-600 font-semibold">
@@ -231,6 +280,7 @@ function LoginScreen({ navigation }) {
   );
 }
 
+// AUTH CHECK SCREEN
 function AuthCheckScreen({ navigation }) {
   useEffect(() => {
     const checkAuth = async () => {
@@ -239,9 +289,11 @@ function AuthCheckScreen({ navigation }) {
         const userData = await SecureStore.getItemAsync("userData");
 
         if (!token || !userData) {
+          stopGPSTracking();
           navigation.replace("Login");
           return;
         }
+
         const user = JSON.parse(userData);
 
         if (!user.role || !["Admin", "Employee"].includes(user.role)) {
@@ -251,19 +303,29 @@ function AuthCheckScreen({ navigation }) {
         // VERIFY SAVED TOKEN WITH BACKEND
         if (user.role === "Admin") {
           await apiRequest("/employees", { method: "GET" }, true);
+
+          stopGPSTracking();
         } else {
           await apiRequest("/employees/profile", { method: "GET" }, true);
+
+          // CHECK ATTENDANCE WITHOUT INVALIDATING LOGIN
+          await checkEmployeeAttendance();
         }
+
         navigation.replace(
           user.role === "Admin" ? "AdminDashboard" : "EmployeeDashboard",
         );
       } catch (error) {
+        console.log("AUTH CHECK ERROR:", error.message);
+
         await SecureStore.deleteItemAsync("authToken");
         await SecureStore.deleteItemAsync("userData");
 
+        stopGPSTracking();
         navigation.replace("Login");
       }
     };
+
     checkAuth();
   }, [navigation]);
 
@@ -276,6 +338,7 @@ function AuthCheckScreen({ navigation }) {
   );
 }
 
+// MAIN APP
 export default function App() {
   return (
     <NavigationContainer>
@@ -284,11 +347,17 @@ export default function App() {
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="AuthCheck" component={AuthCheckScreen} />
+
         <Stack.Screen name="Login" component={LoginScreen} />
+
         <Stack.Screen name="AdminDashboard" component={AdminDashboard} />
+
         <Stack.Screen name="EmployeeDashboard" component={EmployeeDashboard} />
+
         <Stack.Screen name="Attendance" component={AttendanceScreen} />
+
         <Stack.Screen name="GPSTracking" component={GPSTrackingScreen} />
+        <Stack.Screen name="AdminAttendance" component={AdminAttendanceScreen}/>
       </Stack.Navigator>
     </NavigationContainer>
   );

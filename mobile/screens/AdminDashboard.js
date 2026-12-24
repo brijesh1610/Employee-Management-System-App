@@ -114,6 +114,14 @@ export default function AdminDashboard({ navigation }) {
           >
             <Text className="text-white font-bold">GPS Tracking</Text>
           </Pressable>
+
+          <Pressable
+            onPress={() => navigation.navigate("AdminAttendance")}
+            className="bg-indigo-600 rounded-xl py-4 items-center mt-4"
+          >
+            <Text className="text-white font-bold">Attendance Management</Text>
+          </Pressable>
+
           {/* LOGOUT BUTTON */}
           <Pressable
             onPress={handleLogout}
