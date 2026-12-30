@@ -1,0 +1,18 @@
+[33mcommit 689e5678405e1760ddd2c799901b96f7d5c3dbad[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: brijesh1610 <brpatil1610@gmail.com>
+Date:   Thu Dec 24 17:11:47 2026 +0530
+
+    ATTENDANCE AND TRACKING COMPLETED
+
+ backend/app/api/tracking/route.js       |  10 [32m+[m[31m-[m
+ mobile/App.js                           | 105 [32m++++++++[m[31m--[m
+ mobile/app.json                         |  17 [32m+[m[31m-[m
+ mobile/package-lock.json                |  44 [32m+++++[m
+ mobile/package.json                     |   2 [32m+[m
+ mobile/screens/AdminAttendanceScreen.js | 334 [32m++++++++++++++++++++++++++++++++[m
+ mobile/screens/AdminDashboard.js        |   8 [32m+[m
+ mobile/screens/AttendanceScreen.js      | 146 [32m+++++++++[m[31m-----[m
+ mobile/screens/EmployeeDashboard.js     |  24 [32m++[m[31m-[m
+ mobile/screens/GPSTrackingScreen.js     | 251 [32m+++++++++++++++++++++[m[31m---[m
+ mobile/services/gpsTracking.js          |  69 [32m+++++++[m
+ 11 files changed, 898 insertions(+), 112 deletions(-)

@@ -18,7 +18,7 @@ import { Eye, EyeOff } from "lucide-react-native";
 
 import "./global.css";
 
-import { apiRequest } from "./services/api";
+import { apiRequest, getJwtExpiryStatus } from "./services/api";
 import { startGPSTracking, stopGPSTracking } from "./services/gpsTracking";
 
 import AdminDashboard from "./screens/AdminDashboard";
@@ -26,6 +26,8 @@ import EmployeeDashboard from "./screens/EmployeeDashboard";
 import AttendanceScreen from "./screens/AttendanceScreen";
 import GPSTrackingScreen from "./screens/GPSTrackingScreen";
 import AdminAttendanceScreen from "./screens/AdminAttendanceScreen";
+import EmployeeProfileScreen from "./screens/EmployeeProfileScreen";
+import ChangePasswordScreen from "./screens/ChangePasswordScreen";
 const Stack = createNativeStackNavigator();
 
 // CHECK TODAY'S ATTENDANCE AND GPS STATUS
@@ -294,6 +296,24 @@ function AuthCheckScreen({ navigation }) {
           return;
         }
 
+        const expiryStatus = getJwtExpiryStatus(token);
+        console.log(
+          "JWT EXPIRY:",
+          expiryStatus.valid
+            ? `Valid until ${expiryStatus.expiresAt.toISOString()}`
+            : expiryStatus.expired
+              ? "Expired"
+              : expiryStatus.reason,
+        );
+
+        if (expiryStatus.expired || !expiryStatus.valid) {
+          await SecureStore.deleteItemAsync("authToken");
+          await SecureStore.deleteItemAsync("userData");
+          stopGPSTracking();
+          navigation.replace("Login");
+          return;
+        }
+
         const user = JSON.parse(userData);
 
         if (!user.role || !["Admin", "Employee"].includes(user.role)) {
@@ -318,8 +338,10 @@ function AuthCheckScreen({ navigation }) {
       } catch (error) {
         console.log("AUTH CHECK ERROR:", error.message);
 
-        await SecureStore.deleteItemAsync("authToken");
-        await SecureStore.deleteItemAsync("userData");
+        if (error.status === 401) {
+          await SecureStore.deleteItemAsync("authToken");
+          await SecureStore.deleteItemAsync("userData");
+        }
 
         stopGPSTracking();
         navigation.replace("Login");
@@ -357,7 +379,18 @@ export default function App() {
         <Stack.Screen name="Attendance" component={AttendanceScreen} />
 
         <Stack.Screen name="GPSTracking" component={GPSTrackingScreen} />
-        <Stack.Screen name="AdminAttendance" component={AdminAttendanceScreen}/>
+        <Stack.Screen
+          name="AdminAttendance"
+          component={AdminAttendanceScreen}
+        />
+        <Stack.Screen
+          name="EmployeeProfile"
+          component={EmployeeProfileScreen}
+        />
+        <Stack.Screen
+          name="ChangePassword"
+          component={ChangePasswordScreen}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );
