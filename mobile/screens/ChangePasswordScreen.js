@@ -42,7 +42,7 @@ function PasswordInput({
   );
 }
 
-export default function ChangePasswordScreen() {
+export default function ChangePasswordScreen({navigation}) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -153,6 +153,13 @@ export default function ChangePasswordScreen() {
             Update Password
           </Text>
         )}
+      </Pressable>
+      <Pressable
+        onPress={() => navigation.goBack()}
+        disabled={loading}
+        className="bg-red-600 rounded-xl py-4 items-center mt-3"
+      >
+        <Text className="text-white font-bold text-base">Cancel</Text>
       </Pressable>
     </ScrollView>
   );
