@@ -15,10 +15,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { apiRequest } from "../services/api";
 
+const OTP_LENGTH = 4;
+
 export default function VerifyOTPScreen({ navigation, route }) {
   const { email } = route.params;
 
-  const [otp, setOtp] = useState(["", "", "", ""]);
+  const [otp, setOtp] = useState(Array(OTP_LENGTH).fill(""));
   const [loading, setLoading] = useState(false);
 
   const inputRefs = useRef([]);
@@ -27,15 +29,15 @@ export default function VerifyOTPScreen({ navigation, route }) {
     const digit = value.replace(/\D/g, "");
 
     if (digit.length > 1) {
-      const digits = digit.slice(0, 4).split("");
-      const updatedOtp = ["", "", "", ""];
+      const digits = digit.slice(0, OTP_LENGTH).split("");
+      const updatedOtp = Array(OTP_LENGTH).fill("");
 
       digits.forEach((item, i) => {
         updatedOtp[i] = item;
       });
 
       setOtp(updatedOtp);
-      inputRefs.current[Math.min(digits.length, 3)]?.focus();
+      inputRefs.current[Math.min(digits.length, OTP_LENGTH - 1)]?.focus();
       return;
     }
 
@@ -43,7 +45,7 @@ export default function VerifyOTPScreen({ navigation, route }) {
     updatedOtp[index] = digit;
     setOtp(updatedOtp);
 
-    if (digit && index < 3) {
+    if (digit && index < OTP_LENGTH - 1) {
       inputRefs.current[index + 1]?.focus();
     }
   };

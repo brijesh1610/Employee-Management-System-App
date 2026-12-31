@@ -9,12 +9,33 @@ import PasswordResetOtp from "@/models/PasswordResetOtp";
 export async function POST(request) {
   try {
     await connectDB();
-    const { email, resetToken, newPassword, confirmPassword } =
-      await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        return NextResponse.json(
+          { success: false, message: "Invalid JSON body" },
+          { status: 400 },
+        );
+      }
+      throw error;
+    }
 
-    if (!email?.trim() || !resetToken || !newPassword || !confirmPassword) {
+    const { email, resetToken, newPassword, confirmPassword } = body ?? {};
+
+    if (
+      typeof email !== "string" ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof resetToken !== "string" ||
+      !/^[a-f\d]{64}$/i.test(resetToken) ||
+      typeof newPassword !== "string" ||
+      !newPassword ||
+      typeof confirmPassword !== "string" ||
+      !confirmPassword
+    ) {
       return NextResponse.json(
-        { success: false, message: "All fields are required" },
+        { success: false, message: "Valid email, reset token and passwords are required" },
         { status: 400 },
       );
     }
@@ -53,10 +74,14 @@ export async function POST(request) {
       .update(resetToken)
       .digest("hex");
 
-    const isTokenValid = crypto.timingSafeEqual(
-      Buffer.from(providedTokenHash, "hex"),
-      Buffer.from(otpRecord.resetTokenHash, "hex"),
-    );
+    const storedTokenHash = otpRecord.resetTokenHash;
+    const isTokenValid =
+      typeof storedTokenHash === "string" &&
+      /^[a-f\d]{64}$/i.test(storedTokenHash) &&
+      crypto.timingSafeEqual(
+        Buffer.from(providedTokenHash, "hex"),
+        Buffer.from(storedTokenHash, "hex"),
+      );
 
     if (!isTokenValid) {
       return NextResponse.json(
@@ -100,8 +125,8 @@ export async function POST(request) {
         success: false,
         message: "Unable to reset password",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
-  }
+}
 

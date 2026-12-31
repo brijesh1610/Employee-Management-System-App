@@ -8,13 +8,31 @@ import PasswordResetOtp from "@/models/PasswordResetOtp";
 export async function POST(request) {
   try {
     await connectDB();
-    const { email, otp } = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        return NextResponse.json(
+          { success: false, message: "Invalid JSON body" },
+          { status: 400 },
+        );
+      }
+      throw error;
+    }
 
-    if (!email?.trim() || !otp?.trim()) {
+    const email = body?.email;
+    const otp = body?.otp;
+    if (
+      typeof email !== "string" ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof otp !== "string" ||
+      !otp.trim()
+    ) {
       return NextResponse.json(
         {
           success: false,
-          message: "Email and OTP are required",
+          message: "A valid email and OTP are required",
         },
         {
           status: 400,

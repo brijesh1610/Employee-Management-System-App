@@ -162,7 +162,7 @@ const swaggerSpec = {
         tags: ["Authentication"],
         summary: "Send Password Reset OTP",
         description:
-          "Checks the employee's registered email and sends a 6-digit password reset OTP to the configured demo Gmail account.",
+          "Checks the employee's registered email and sends a 4-digit password reset OTP to the configured demo Gmail account.",
 
         requestBody: {
           required: true,
@@ -193,6 +193,9 @@ const swaggerSpec = {
           404: {
             description: "Employee email not found",
           },
+          429: {
+            description: "Please wait before requesting another OTP",
+          },
           500: {
             description: "Unable to send OTP",
           },
@@ -206,7 +209,7 @@ const swaggerSpec = {
         tags: ["Authentication"],
         summary: "Verify Password Reset OTP",
         description:
-          "Verifies the 6-digit OTP sent to the configured demo Gmail account and returns a reset token.",
+          "Verifies the 4-digit OTP sent to the configured demo Gmail account and returns a reset token.",
 
         requestBody: {
           required: true,
@@ -223,7 +226,7 @@ const swaggerSpec = {
                   },
                   otp: {
                     type: "string",
-                    example: "482913",
+                    example: "4829",
                   },
                 },
               },

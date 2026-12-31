@@ -11,13 +11,27 @@ export async function POST(request) {
   try {
     await connectDB();
 
-    const body = await request.json();
-    const { email } = body;
+    let body;
+    try {
+      body = await request.json();
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        return NextResponse.json(
+          { success: false, message: "Invalid JSON body" },
+          { status: 400 },
+        );
+      }
+      throw error;
+    }
 
-    if (typeof email !== "string" || !email.trim()) {
+    const email = body?.email;
+    if (
+      typeof email !== "string" ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
       return NextResponse.json(
         { success: false, message: "Valid email is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -60,8 +74,8 @@ export async function POST(request) {
       }
     }
 
-    // GENERATE A 6-DIGIT OTP
-const otp = crypto.randomInt(1000, 10000).toString();
+    // GENERATE A 4-DIGIT OTP
+    const otp = crypto.randomInt(1000, 10000).toString();
     // HASH OTP BEFORE SAVING
     const otpHash = await bcrypt.hash(otp, 10);
 
@@ -87,15 +101,8 @@ const otp = crypto.randomInt(1000, 10000).toString();
     try {
       await sendOtpEmail(otp);
     } catch (emailError) {
-      console.error("OTP email sending failed:", emailError);
-
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Unable to send OTP. Please try again later.",
-        },
-        { status: 500 }
-      );
+      await PasswordResetOtp.deleteOne({ email: normalizedEmail, otpHash });
+      throw emailError;
     }
 
     return NextResponse.json(
