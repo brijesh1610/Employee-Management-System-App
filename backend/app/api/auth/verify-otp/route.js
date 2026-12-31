@@ -23,7 +23,7 @@ export async function POST(request) {
     }
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (!/^\d{6}$/.test(otp.trim())) {
+    if (!/^\d{4}$/.test(otp.trim())) {
       return NextResponse.json(
         { success: false, message: "Invalid OTP format" },
         { status: 400 },

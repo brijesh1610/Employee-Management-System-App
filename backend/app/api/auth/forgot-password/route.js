@@ -61,8 +61,7 @@ export async function POST(request) {
     }
 
     // GENERATE A 6-DIGIT OTP
-    const otp = crypto.randomInt(100000, 1000000).toString();
-
+const otp = crypto.randomInt(1000, 10000).toString();
     // HASH OTP BEFORE SAVING
     const otpHash = await bcrypt.hash(otp, 10);
 

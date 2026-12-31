@@ -28,6 +28,9 @@ import GPSTrackingScreen from "./screens/GPSTrackingScreen";
 import AdminAttendanceScreen from "./screens/AdminAttendanceScreen";
 import EmployeeProfileScreen from "./screens/EmployeeProfileScreen";
 import ChangePasswordScreen from "./screens/ChangePasswordScreen";
+import ForgotPasswordScreen from "./screens/ForgotPasswordScreen";
+import VerifyOTPScreen from "./screens/VerifyOTPScreen";
+import ResetPasswordScreen from "./screens/ResetPasswordScreen";
 const Stack = createNativeStackNavigator();
 
 // CHECK TODAY'S ATTENDANCE AND GPS STATUS
@@ -391,6 +394,10 @@ export default function App() {
           component={EmployeeProfileScreen}
         />
         <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+
+        <Stack.Screen name="VerifyOTP" component={VerifyOTPScreen} />
+        <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
