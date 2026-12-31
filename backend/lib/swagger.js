@@ -156,6 +156,162 @@ const swaggerSpec = {
       },
     },
 
+    // FORGOT PASSWORD - SEND OTP
+    "/api/auth/forgot-password": {
+      post: {
+        tags: ["Authentication"],
+        summary: "Send Password Reset OTP",
+        description:
+          "Checks the employee's registered email and sends a 6-digit password reset OTP to the configured demo Gmail account.",
+
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email"],
+                properties: {
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "employee@example.com",
+                  },
+                },
+              },
+            },
+          },
+        },
+
+        responses: {
+          200: {
+            description: "OTP sent successfully to demo Gmail account",
+          },
+          400: {
+            description: "Email is required",
+          },
+          404: {
+            description: "Employee email not found",
+          },
+          500: {
+            description: "Unable to send OTP",
+          },
+        },
+      },
+    },
+
+    // VERIFY PASSWORD RESET OTP
+    "/api/auth/verify-otp": {
+      post: {
+        tags: ["Authentication"],
+        summary: "Verify Password Reset OTP",
+        description:
+          "Verifies the 6-digit OTP sent to the configured demo Gmail account and returns a reset token.",
+
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email", "otp"],
+                properties: {
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "employee@example.com",
+                  },
+                  otp: {
+                    type: "string",
+                    example: "482913",
+                  },
+                },
+              },
+            },
+          },
+        },
+
+        responses: {
+          200: {
+            description: "OTP verified successfully. Reset token returned.",
+          },
+          400: {
+            description: "Invalid OTP, expired OTP or missing fields",
+          },
+          404: {
+            description: "OTP not found",
+          },
+          429: {
+            description: "Too many incorrect OTP attempts",
+          },
+          500: {
+            description: "Unable to verify OTP",
+          },
+        },
+      },
+    },
+
+    // RESET EMPLOYEE PASSWORD
+    "/api/auth/reset-password": {
+      post: {
+        tags: ["Authentication"],
+        summary: "Reset Employee Password",
+        description:
+          "Resets the employee password after successful OTP verification using the reset token.",
+
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: [
+                  "email",
+                  "resetToken",
+                  "newPassword",
+                  "confirmPassword",
+                ],
+                properties: {
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "employee@example.com",
+                  },
+                  resetToken: {
+                    type: "string",
+                    example: "your_reset_token_from_verify_otp",
+                  },
+                  newPassword: {
+                    type: "string",
+                    example: "NewPassword123",
+                  },
+                  confirmPassword: {
+                    type: "string",
+                    example: "NewPassword123",
+                  },
+                },
+              },
+            },
+          },
+        },
+
+        responses: {
+          200: {
+            description: "Password reset successfully",
+          },
+          400: {
+            description: "Invalid reset token or password details",
+          },
+          404: {
+            description: "Employee not found or inactive",
+          },
+          500: {
+            description: "Unable to reset password",
+          },
+        },
+      },
+    },
+
     // EMPLOYEE LIST AND CREATE
     "/api/employees": {
       get: {

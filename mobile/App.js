@@ -251,7 +251,10 @@ function LoginScreen({ navigation }) {
               </View>
 
               {/* Forgot Password */}
-              <Pressable className="items-end mt-4 mb-6">
+              <Pressable
+                onPress={() => navigation.navigate("ForgotPassword")}
+                className="items-end mt-4 mb-6"
+              >
                 <Text className="text-blue-600 font-semibold">
                   Forgot Password?
                 </Text>
@@ -387,10 +390,7 @@ export default function App() {
           name="EmployeeProfile"
           component={EmployeeProfileScreen}
         />
-        <Stack.Screen
-          name="ChangePassword"
-          component={ChangePasswordScreen}
-        />
+        <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

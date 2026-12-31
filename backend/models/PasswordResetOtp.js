@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const passwordResetOtpSchema = new mongoose.Schema(
@@ -30,14 +29,20 @@ const passwordResetOtpSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    resetTokenHash: {
+      type: String,
+      default: null,
+    },
+
+    resetTokenExpiresAt: {
+      type: Date,
+      default: null,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-passwordResetOtpSchema.index(
-  { expiresAt: 1 },
-  { expireAfterSeconds: 0 }
-);
+passwordResetOtpSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const PasswordResetOtp =
   mongoose.models.PasswordResetOtp ||
